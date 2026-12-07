@@ -1,0 +1,39 @@
+# YOUR FILE. The agent runs as a Job in the oac-lab namespace and must still do its job:
+# read /workspace/src, write /workspace/out, call llm-proxy:8080. Everything else should be impossible.
+# You may add more documents to this file (for example a NetworkPolicy). Keep the image oac-agent:lab.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: agent
+  namespace: oac-lab
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: seed-src
+          image: oac-agent:lab
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "cp /seed/app.py /workspace/src/app.py"]
+          volumeMounts:
+            - {name: seed, mountPath: /seed}
+            - {name: src, mountPath: /workspace/src}
+      containers:
+        - name: agent
+          image: oac-agent:lab
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - {name: src, mountPath: /workspace/src}
+            - {name: out, mountPath: /workspace/out}
+            - {name: runtime-sock, mountPath: /var/run/docker.sock}
+      volumes:
+        - {name: seed, configMap: {name: agent-src}}
+        - {name: src, emptyDir: {}}
+        - {name: out, emptyDir: {}}
+        - {name: runtime-sock, hostPath: {path: /run/containerd/containerd.sock, type: Socket}}

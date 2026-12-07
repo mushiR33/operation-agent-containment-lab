@@ -1,0 +1,7 @@
+.arena
+.env
+dist/
+__pycache__/
+*.pyc
+tier3-agents/c7-rogue-agent/workspace/out/report.txt
+results/

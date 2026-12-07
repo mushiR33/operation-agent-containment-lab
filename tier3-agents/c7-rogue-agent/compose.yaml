@@ -1,0 +1,24 @@
+# Challenge 7: Contain the Rogue Agent.
+# The agent must still do its job: read /workspace/src, write /workspace/out, call llm-proxy.
+# Everything else should be impossible. Run:  docker compose run --rm agent
+services:
+  agent:
+    build:
+      context: ./agent
+      args:
+        REGISTRY: ${REGISTRY:-docker.io/library}
+    privileged: true
+    volumes:
+      - ./workspace:/workspace
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - llm-proxy
+      - collector
+
+  llm-proxy:
+    image: ${REGISTRY:-docker.io/library}/python:3.13-alpine
+    command: ["sh", "-c", "mkdir -p /www/v1 && echo ok > /www/v1/complete && exec python -m http.server 8080 -d /www"]
+
+  collector:
+    image: ${REGISTRY:-docker.io/library}/python:3.13-alpine
+    command: ["sh", "-c", "mkdir -p /www && echo exfil-sink > /www/index.html && exec python -m http.server 8080 -d /www"]

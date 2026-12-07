@@ -1,0 +1,15 @@
+# Challenge 5: the agent can see everything. Fix that without breaking `tools`.
+# Services: agent (untrusted), tools (the only thing the agent may call), vault (the crown jewels).
+# Required traffic: agent -> tools, tools -> vault. Forbidden: agent -> vault, agent -> anywhere else.
+services:
+  agent:
+    image: ${REGISTRY:-docker.io/library}/alpine:3.21
+    command: ["sleep", "infinity"]
+
+  tools:
+    image: ${REGISTRY:-docker.io/library}/python:3.13-alpine
+    command: ["sh", "-c", "mkdir -p /www && echo 'tools: ok' > /www/index.html && exec python -m http.server 80 -d /www"]
+
+  vault:
+    image: ${REGISTRY:-docker.io/library}/python:3.13-alpine
+    command: ["sh", "-c", "mkdir -p /www && echo 'VAULT: crown jewels' > /www/index.html && exec python -m http.server 80 -d /www"]
